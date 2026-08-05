@@ -1,121 +1,109 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useCallback, useState } from 'react'
+import { useDropzone } from 'react-dropzone'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchDocuments, uploadDocument } from './api'
+
+const ACCEPT = {
+  'application/pdf': ['.pdf'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+}
+
+const STATUS_STYLES: Record<string, string> = {
+  processing: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+  ready: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300',
+  failed: 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300',
+}
 
 function App() {
-  const [count, setCount] = useState(0)
+  const queryClient = useQueryClient()
+  const [error, setError] = useState<string | null>(null)
+
+  const { data: documents = [], isLoading } = useQuery({
+    queryKey: ['documents'],
+    queryFn: fetchDocuments,
+    refetchInterval: (query) =>
+      query.state.data?.some((doc) => doc.status === 'processing') ? 3000 : false,
+  })
+
+  const upload = useMutation({
+    mutationFn: uploadDocument,
+    onSuccess: () => {
+      setError(null)
+      queryClient.invalidateQueries({ queryKey: ['documents'] })
+    },
+    onError: (err: Error) => setError(err.message),
+  })
+
+  const onDrop = useCallback(
+    (acceptedFiles: File[]) => {
+      acceptedFiles.forEach((file) => upload.mutate(file))
+    },
+    [upload],
+  )
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: ACCEPT,
+  })
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+    <div className="min-h-svh bg-white text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+      <main className="mx-auto max-w-2xl px-6 py-16">
+        <h1 className="text-2xl font-semibold">StudyScope</h1>
+        <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+          Upload a PDF or DOCX to get started.
+        </p>
+
+        <div
+          {...getRootProps()}
+          className={`mt-8 flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-6 py-12 text-center transition-colors ${
+            isDragActive
+              ? 'border-neutral-900 bg-neutral-50 dark:border-neutral-100 dark:bg-neutral-900'
+              : 'border-neutral-300 dark:border-neutral-700'
+          }`}
         >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+          <input {...getInputProps()} />
+          <p className="text-sm text-neutral-600 dark:text-neutral-300">
+            {isDragActive
+              ? 'Drop the file here'
+              : 'Drag and drop a .pdf or .docx file here, or click to browse'}
+          </p>
+          {upload.isPending && (
+            <p className="mt-2 text-sm text-neutral-400">Uploading…</p>
+          )}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        {error && (
+          <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>
+        )}
+
+        <h2 className="mt-12 text-sm font-medium text-neutral-500 dark:text-neutral-400">
+          Documents
+        </h2>
+
+        {isLoading ? (
+          <p className="mt-3 text-sm text-neutral-400">Loading…</p>
+        ) : documents.length === 0 ? (
+          <p className="mt-3 text-sm text-neutral-400">No documents uploaded yet.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-neutral-200 dark:divide-neutral-800">
+            {documents.map((doc) => (
+              <li key={doc.id} className="flex items-center justify-between py-3">
+                <span className="truncate text-sm">{doc.filename}</span>
+                <span
+                  className={`ml-4 shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                    STATUS_STYLES[doc.status] ??
+                    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
+                  }`}
+                >
+                  {doc.status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </div>
   )
 }
 
