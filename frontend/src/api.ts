@@ -5,6 +5,8 @@ export interface Document {
   filename: string
   status: string
   created_at: string
+  chunk_count: number
+  error: string | null
 }
 
 export async function fetchDocuments(): Promise<Document[]> {
