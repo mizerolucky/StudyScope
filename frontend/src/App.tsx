@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchDocuments, uploadDocument } from './api'
+import QueryPanel from './QueryPanel'
 
 const ACCEPT = {
   'application/pdf': ['.pdf'],
@@ -17,6 +18,7 @@ const STATUS_STYLES: Record<string, string> = {
 function App() {
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
+  const [activeDocId, setActiveDocId] = useState<string | null>(null)
 
   const { data: documents = [], isLoading } = useQuery({
     queryKey: ['documents'],
@@ -87,31 +89,41 @@ function App() {
           <p className="mt-3 text-sm text-neutral-400">No documents uploaded yet.</p>
         ) : (
           <ul className="mt-3 divide-y divide-neutral-200 dark:divide-neutral-800">
-            {documents.map((doc) => (
-              <li key={doc.id} className="py-3">
-                <div className="flex items-center justify-between">
-                  <span className="truncate text-sm">{doc.filename}</span>
-                  <div className="ml-4 flex shrink-0 items-center gap-2">
-                    {doc.status === 'ready' && (
-                      <span className="text-xs text-neutral-400">
-                        {doc.chunk_count} {doc.chunk_count === 1 ? 'chunk' : 'chunks'}
+            {documents.map((doc) => {
+              const isReady = doc.status === 'ready'
+              const isActive = activeDocId === doc.id
+              return (
+                <li key={doc.id} className="py-3">
+                  <div
+                    role={isReady ? 'button' : undefined}
+                    tabIndex={isReady ? 0 : undefined}
+                    onClick={() => isReady && setActiveDocId(isActive ? null : doc.id)}
+                    className={`flex items-center justify-between ${isReady ? 'cursor-pointer' : ''}`}
+                  >
+                    <span className="truncate text-sm">{doc.filename}</span>
+                    <div className="ml-4 flex shrink-0 items-center gap-2">
+                      {isReady && (
+                        <span className="text-xs text-neutral-400">
+                          {doc.chunk_count} {doc.chunk_count === 1 ? 'chunk' : 'chunks'}
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          STATUS_STYLES[doc.status] ??
+                          'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
+                        }`}
+                      >
+                        {doc.status}
                       </span>
-                    )}
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        STATUS_STYLES[doc.status] ??
-                        'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'
-                      }`}
-                    >
-                      {doc.status}
-                    </span>
+                    </div>
                   </div>
-                </div>
-                {doc.status === 'failed' && doc.error && (
-                  <p className="mt-1 text-xs text-red-600 dark:text-red-400">{doc.error}</p>
-                )}
-              </li>
-            ))}
+                  {doc.status === 'failed' && doc.error && (
+                    <p className="mt-1 text-xs text-red-600 dark:text-red-400">{doc.error}</p>
+                  )}
+                  {isActive && <QueryPanel key={doc.id} documentId={doc.id} />}
+                </li>
+              )
+            })}
           </ul>
         )}
       </main>
