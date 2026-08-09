@@ -1,1 +1,178 @@
 @import "tailwindcss";
+
+/* Tailwind v4 has no `darkMode: 'class'` config option — dark mode is opt-in
+   via this variant instead. It matches when a `.dark` class is present on the
+   element itself or an ancestor, which is exactly what theme.ts toggles on
+   <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------
+   Brand palette. ink/paper are the two ends of the light/dark spectrum and
+   never change — a theme just decides which end is "surface" and which is
+   "text". accent/muted/marker DO vary by theme below: the brief's literal
+   hex values fail WCAG AA when reused unmodified as text/wash against the
+   opposite background (measured, not eyeballed — see comments at each
+   value), so the dark variants are contrast-corrected derivations of the
+   same brand color, not a different palette.
+   --------------------------------------------------------------------- */
+:root {
+  --ink: #16192b;
+  --paper: #f7f7f4;
+}
+
+:root {
+  --surface: var(--paper);
+  --surface-raised: color-mix(in srgb, var(--paper) 90%, var(--ink) 10%);
+  --border: color-mix(in srgb, var(--paper) 82%, var(--ink) 18%);
+  --text: var(--ink);
+  /* muted #6B7280 vs paper = 4.50:1 — clears AA (4.5:1) as given. */
+  --muted: #6b7280;
+  /* accent (indigo) #4F46E5 vs paper = 5.86:1 as text; paper-on-accent
+     (button fill) = 5.86:1 too — the brief's value as-is. */
+  --accent: #4f46e5;
+  --accent-foreground: var(--paper);
+  /* marker (chartreuse) wash over paper stays light regardless of opacity
+     (paper and marker are both light), so ink text on top stays >14:1 at
+     every opacity up to the spec's 0.55 ceiling — the brief's value as-is. */
+  --marker: #c7f04a;
+  --marker-rgb: 199 240 74;
+}
+
+.dark {
+  --surface: var(--ink);
+  --surface-raised: color-mix(in srgb, var(--ink) 88%, var(--paper) 12%);
+  --border: color-mix(in srgb, var(--ink) 78%, var(--paper) 22%);
+  --text: var(--paper);
+  /* plain muted #6B7280 vs ink is only 3.60:1 (fails AA) — lightened to
+     slate-400 #94A3B8, 6.78:1 vs ink. */
+  --muted: #94a3b8;
+  /* plain accent #4F46E5 vs ink is only 2.76:1 as text (fails AA badly) —
+     lightened to indigo-400 #818CF8, 5.83:1 both as text-on-ink and as
+     ink-on-accent (button fill uses ink foreground here, not paper, for
+     the same contrast reason). */
+  --accent: #818cf8;
+  --accent-foreground: var(--ink);
+  /* plain marker #C7F04A blended over ink at the spec's max 0.55 opacity
+     produces ~#778f3c, only 3.39:1 against paper text (fails AA) — this is
+     exactly the "may need a darker variant" case the brief calls out.
+     Darkened to a deep olive at the same ~75° hue (#5C6B1A): even at 0.55
+     opacity over ink it stays 9.33:1 against paper text. */
+  --marker: #5c6b1a;
+  --marker-rgb: 92 107 26;
+}
+
+/* Registers the tokens above as Tailwind theme colours/fonts, so utilities
+   like bg-surface / text-text-muted / bg-marker / font-display exist. Each
+   color is a var() indirection to the theme block above, so it stays
+   reactive to the .dark class without Tailwind needing to know about themes
+   at all. */
+@theme {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-marker: var(--marker);
+
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-body: "Source Serif 4", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Courier New", monospace;
+}
+
+/* Kept in sync with useVisualViewportHeight, which overwrites this with the
+   live visualViewport height on browsers that support it — 100dvh is only
+   the pre-JS / unsupported-browser fallback. On iOS Safari in particular,
+   dvh alone doesn't reliably shrink when the on-screen keyboard opens, so
+   a bottom-pinned element can end up hidden behind the keyboard without the
+   JS-driven value. */
+:root {
+  --app-height: 100dvh;
+}
+
+html,
+body {
+  /* Backstop against any nested element that manages to force horizontal
+     overflow — the page itself must never grow a horizontal scrollbar. */
+  overflow-x: hidden;
+}
+
+body {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+/* Single, DRY source of visible keyboard focus for every interactive
+   element in the app — a plain outline so it can never be clipped by an
+   ancestor's overflow:hidden the way a box-shadow ring sometimes can be. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The one deliberate exception: the composer's ring lives on its container
+   (focus-within), never on the textarea itself — see Composer.tsx. */
+.no-own-focus-ring:focus-visible {
+  outline: none;
+}
+
+/* ---------------------------------------------------------------------
+   Highlighter sweep — the app's one elaborate animation, reserved for
+   source passages. Base state is fully revealed (final opacity, no clip),
+   so prefers-reduced-motion users — and anyone whose browser doesn't
+   support @media queries at all — get the correct end state instantly
+   with zero motion. The animated version only exists inside the
+   no-preference query, layered on top.
+   --------------------------------------------------------------------- */
+.highlight-wash {
+  clip-path: inset(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .highlight-wash {
+    clip-path: inset(0 100% 0 0);
+    animation: highlight-sweep 400ms ease-out forwards;
+  }
+}
+
+@keyframes highlight-sweep {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Loading skeletons — solid token colour by default (also the
+   prefers-reduced-motion state), a gentle shimmer layered on top when
+   motion is allowed. Same reduced-motion pattern as the highlight sweep
+   above: the animated block only exists inside the no-preference query.
+   --------------------------------------------------------------------- */
+.skeleton {
+  background-color: var(--surface-raised);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    background-image: linear-gradient(
+      100deg,
+      var(--surface-raised) 30%,
+      color-mix(in srgb, var(--surface-raised), var(--text) 12%) 50%,
+      var(--surface-raised) 70%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
