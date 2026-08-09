@@ -5,7 +5,7 @@
 Upload a PDF or Word document, ask about any topic inside it, and StudyScope explains it using only that document. Every answer shows the passages and page numbers it came from. When your notes don't cover something, it says so instead of filling the gap from general knowledge.
 
 <!-- TODO: replace with your own screenshots -->
-![StudyScope answering a question with highlighted source passages](docs/screenshots/answer-with-sources.png)
+<img width="1919" height="1022" alt="image" src="https://github.com/user-attachments/assets/38d528bf-91ee-48a4-b786-1fb3848ff4a0" />
 
 ---
 
@@ -15,7 +15,7 @@ Most document Q&A tools will happily answer questions the document never address
 
 StudyScope is built around the opposite guarantee. Retrieval quality was verified in isolation before any generation was added, and the grounding constraint is tested directly:
 
-![Refusing to answer a question the document does not cover](docs/screenshots/grounding-refusal.png)
+<img width="1919" height="1024" alt="image" src="https://github.com/user-attachments/assets/65b11d17-1552-4ee5-ba06-c93bbe590e62" />
 
 *Asked "what is a pointer" against a C++ beginners' handbook that never covers pointers — five chunks of C++ material in context, and it still declines rather than answering from the model's own knowledge.*
 
