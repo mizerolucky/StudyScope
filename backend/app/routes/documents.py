@@ -21,7 +21,7 @@ ALLOWED_EXTENSIONS = {
     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 }
 
-UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1MB
+UPLOAD_CHUNK_SIZE = 1024 * 1024
 
 
 def _count_pdf_pages(path: Path) -> int:
